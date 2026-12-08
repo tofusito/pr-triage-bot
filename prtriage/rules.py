@@ -7,7 +7,11 @@ from .codeowners import compile_pattern
 LEVELS = ("low", "medium", "high")
 
 SENSITIVE = ("auth/", "security/", "*secret*", "*password*", "*crypto*", "migrations/", "*.sql",
-             ".github/workflows/", "Dockerfile", "docker-compose*.yml", "*.tf", ".env*", "CODEOWNERS")
+             ".github/workflows/", "Dockerfile", "docker-compose*.yml", "*.tf", ".env*", "CODEOWNERS",
+             # Files that steer AI coding agents or repo automation. They look like docs, but a
+             # change can inject instructions, so they never count as documentation.
+             ".github/", "AGENTS.md", "CLAUDE.md", "GEMINI.md", "*copilot-instructions*", ".cursor/",
+             ".cursorrules", ".claude/", ".windsurfrules", "SECURITY.md")
 DOCS = ("*.md", "*.rst", "*.adoc", "LICENSE", "LICENSE.txt", "CHANGELOG", "AUTHORS")  # file types, not folders
 TESTS = ("test/", "tests/", "__tests__/", "spec/", "test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*")
 MANIFESTS = ("package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "go.mod", "Cargo.toml",
@@ -79,8 +83,9 @@ class Assessment:
 
 
 def matches(path: str, patterns, fold_case: bool = False) -> bool:
-    paths = (path, path.lower()) if fold_case else (path,)
-    return any(compile_pattern(p).match(x) for p in patterns for x in paths)
+    if fold_case:  # lower both sides, so "CLAUDE.md" also catches "claude.md" on case-insensitive disks
+        path, patterns = path.lower(), [p.lower() for p in patterns]
+    return any(compile_pattern(p).match(path) for p in patterns)
 
 
 def plural(n: int, word: str) -> str:
