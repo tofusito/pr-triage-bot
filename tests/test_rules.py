@@ -79,10 +79,18 @@ class ApproveTest(unittest.TestCase):
         for path in ("AGENTS.md", "pkg/sub/AGENTS.md", "CLAUDE.md", "docs/claude.md", "GEMINI.md",
                      ".github/copilot-instructions.md", ".github/instructions/py.instructions.md",
                      ".github/ISSUE_TEMPLATE/bug.md", ".cursor/rules/style.md", ".claude/commands/x.md",
-                     "SECURITY.md"):
+                     "SECURITY.md", "AGENT.md", "CONVENTIONS.md", ".windsurf/rules/a.md", ".clinerules",
+                     ".clinerules/style.md", ".roo/rules.md", ".kiro/steering/x.md", ".junie/guidelines.md",
+                     ".gemini/styleguide.md"):
             a = assess(facts(FileChange(path, 1, 0)))
             self.assertFalse(a.approve, path)
             self.assertEqual(a.reason, "touches sensitive files", path)
+
+    def test_markdown_in_any_hidden_folder_is_not_docs(self):
+        for path in (".vscode/notes.md", "pkg/.newtool/rules.md", ".hidden.md"):
+            a = assess(facts(FileChange(path, 1, 0)))
+            self.assertFalse(a.approve, path)
+            self.assertIsNone(a.kind, path)
 
     def test_plain_markdown_stays_docs(self):
         for path in ("README.md", "docs/agents-overview.md", "src/github/README.md"):
