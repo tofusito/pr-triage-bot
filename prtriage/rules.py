@@ -7,7 +7,12 @@ from .codeowners import compile_pattern
 LEVELS = ("low", "medium", "high")
 
 SENSITIVE = ("auth/", "security/", "*secret*", "*password*", "*crypto*", "migrations/", "*.sql",
-             ".github/workflows/", "Dockerfile", "docker-compose*.yml", "*.tf", ".env*", "CODEOWNERS")
+             ".github/workflows/", "Dockerfile", "docker-compose*.yml", "*.tf", ".env*", "CODEOWNERS",
+             # Files that steer AI coding agents or repo automation. They look like docs, but a
+             # change can inject instructions, so they never count as documentation.
+             ".github/", "AGENTS.md", "AGENT.md", "CLAUDE.md", "GEMINI.md", "CONVENTIONS.md",
+             "*copilot-instructions*", ".cursor/", ".cursorrules", ".claude/", ".windsurf/", ".windsurfrules",
+             ".clinerules", ".roo/", ".kiro/", ".junie/", ".gemini/", "SECURITY.md")
 DOCS = ("*.md", "*.rst", "*.adoc", "LICENSE", "LICENSE.txt", "CHANGELOG", "AUTHORS")  # file types, not folders
 TESTS = ("test/", "tests/", "__tests__/", "spec/", "test_*.py", "*_test.py", "*_test.go", "*.test.*", "*.spec.*")
 MANIFESTS = ("package.json", "requirements*.txt", "pyproject.toml", "Pipfile", "go.mod", "Cargo.toml",
@@ -79,8 +84,14 @@ class Assessment:
 
 
 def matches(path: str, patterns, fold_case: bool = False) -> bool:
-    paths = (path, path.lower()) if fold_case else (path,)
-    return any(compile_pattern(p).match(x) for p in patterns for x in paths)
+    if fold_case:  # lower both sides, so "CLAUDE.md" also catches "claude.md" on case-insensitive disks
+        path, patterns = path.lower(), [p.lower() for p in patterns]
+    return any(compile_pattern(p).match(path) for p in patterns)
+
+
+def is_hidden(path: str) -> bool:
+    """Any dot-folder or dot-file. Tools keep their config there, so it is never plain documentation."""
+    return any(part.startswith(".") for part in path.split("/"))
 
 
 def plural(n: int, word: str) -> str:
@@ -126,7 +137,7 @@ def classify(facts: PullFacts, r: Rules) -> tuple[str | None, str]:
         return None, "too many files to check"
     if any(matches(p, r.sensitive, fold_case=True) for p in paths):
         return None, "touches sensitive files"
-    if all(matches(p, r.docs) for p in paths):
+    if all(matches(p, r.docs) and not is_hidden(p) for p in paths):
         return "docs", "documentation only"
     bump = BUMP_TITLE.search(facts.title)
     if bump and all(matches(p, r.manifests + r.lockfiles) for p in paths):

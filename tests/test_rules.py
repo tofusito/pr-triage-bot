@@ -75,6 +75,31 @@ class ApproveTest(unittest.TestCase):
     def test_docs_plus_code_is_not_trivial(self):
         self.assertFalse(assess(facts(FileChange("README.md", 1, 0), FileChange("src/a.py", 1, 0))).approve)
 
+    def test_agent_instruction_files_are_not_docs(self):
+        for path in ("AGENTS.md", "pkg/sub/AGENTS.md", "CLAUDE.md", "docs/claude.md", "GEMINI.md",
+                     ".github/copilot-instructions.md", ".github/instructions/py.instructions.md",
+                     ".github/ISSUE_TEMPLATE/bug.md", ".cursor/rules/style.md", ".claude/commands/x.md",
+                     "SECURITY.md", "AGENT.md", "CONVENTIONS.md", ".windsurf/rules/a.md", ".clinerules",
+                     ".clinerules/style.md", ".roo/rules.md", ".kiro/steering/x.md", ".junie/guidelines.md",
+                     ".gemini/styleguide.md"):
+            a = assess(facts(FileChange(path, 1, 0)))
+            self.assertFalse(a.approve, path)
+            self.assertEqual(a.reason, "touches sensitive files", path)
+
+    def test_markdown_in_any_hidden_folder_is_not_docs(self):
+        for path in (".vscode/notes.md", "pkg/.newtool/rules.md", ".hidden.md"):
+            a = assess(facts(FileChange(path, 1, 0)))
+            self.assertFalse(a.approve, path)
+            self.assertIsNone(a.kind, path)
+
+    def test_plain_markdown_stays_docs(self):
+        for path in ("README.md", "docs/agents-overview.md", "src/github/README.md"):
+            self.assertTrue(assess(facts(FileChange(path, 1, 0))).approve, path)
+
+    def test_uppercase_sensitive_names_match_any_case(self):
+        for path in ("dockerfile", "docs/codeowners", "Claude.md"):
+            self.assertEqual(assess(facts(FileChange(path, 1, 0))).reason, "touches sensitive files", path)
+
     def test_sensitive_docs_path_is_not_trivial(self):
         a = assess(facts(FileChange("docs/CODEOWNERS", 1, 0)))
         self.assertFalse(a.approve)

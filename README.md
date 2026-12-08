@@ -33,7 +33,7 @@ Auto-approve: no, touches sensitive files
 | Signal | Points |
 | --- | --- |
 | Size (added + deleted lines, lock files not counted) | 0 up to 50, 10 up to 200, 20 up to 500, 30 up to 1000, 40 above; +10 for more than 30 files |
-| Sensitive files (auth, security, secrets, migrations, SQL, workflows, Docker, Terraform, `.env*`, `CODEOWNERS`) | +25 |
+| Sensitive files (auth, security, secrets, migrations, SQL, anything under `.github/`, Docker, Terraform, `.env*`, `CODEOWNERS`, `SECURITY.md`, and AI agent instruction files such as `AGENTS.md`, `AGENT.md`, `CLAUDE.md`, `GEMINI.md`, `CONVENTIONS.md`, Copilot instructions and the config folders of Cursor, Claude, Windsurf, Cline, Roo, Kiro, Junie and Gemini) | +25 |
 | Code changed but no test files changed | +15 |
 | CI: success / pending or none / failure | 0 / 10 / 25 |
 
@@ -45,7 +45,7 @@ All of these must be true:
 
 - `AUTO_APPROVE` is on and the PR is not a draft.
 - No file matches the sensitive patterns.
-- Either every file is documentation by file type (`*.md`, `*.rst`, `*.adoc`, `LICENSE`, `LICENSE.txt`, `CHANGELOG`, `AUTHORS`; a code file inside a `docs/` folder is not documentation),
+- Either every file is documentation by file type (`*.md`, `*.rst`, `*.adoc`, `LICENSE`, `LICENSE.txt`, `CHANGELOG`, `AUTHORS`; a code file inside a `docs/` folder is not documentation, and AI agent instruction files and anything inside a hidden folder are never documentation because a change there can steer coding agents or tools),
 - or it is a dependency bump:
   - the title reads `Bump <name> from <old> to <new>` (Dependabot's format),
   - only manifest and lock files change,
